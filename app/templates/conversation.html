@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Conversation #{{ convo.id }} — IT Helpdesk AI</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111c33;
+      --surface-alt: #16233d;
+      --border: #243452;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green-soft: rgba(22, 163, 74, 0.16);
+      --blue: #2563eb;
+      --blue-soft: rgba(37, 99, 235, 0.18);
+      --red: #dc2626;
+      --red-soft: rgba(220, 38, 38, 0.18);
+      --purple-soft: rgba(124, 58, 237, 0.18);
+      --amber-soft: rgba(217, 119, 6, 0.18);
+      --cyan-soft: rgba(56, 189, 248, 0.16);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #162447 0%, var(--bg) 52%);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    header {
+      background: rgba(17, 28, 51, 0.92);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    a { color: var(--accent); text-decoration: none; font-weight: 600; font-size: 0.9rem; }
+    a:hover { text-decoration: underline; }
+    main { max-width: 1140px; margin: 0 auto; padding: 22px 28px 52px; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+    }
+    h1 { margin: 0; font-size: 1.18rem; }
+    h2 { margin: 0 0 12px; font-size: 0.98rem; }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+    }
+    .meta-label { font-size: 0.72rem; text-transform: uppercase; color: var(--muted); letter-spacing: 0.04em; }
+    .meta-val { font-weight: 600; margin-top: 3px; font-size: 0.92rem; }
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    .box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      white-space: pre-wrap;
+      font-size: 0.9rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .badge-ANSWERED { background: var(--green-soft); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.4); }
+    .badge-TICKET_RAISED { background: var(--blue-soft); color: #60a5fa; border: 1px solid rgba(96, 165, 250, 0.4); }
+    .badge-REFUSED { background: var(--red-soft); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .badge-DUPLICATE { background: var(--purple-soft); color: #c084fc; border: 1px solid rgba(192, 132, 252, 0.45); }
+    .badge-PARTIAL { background: var(--amber-soft); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.45); }
+    .badge-TICKET_PENDING { background: rgba(234, 88, 12, 0.22); color: #fb923c; border: 1px solid rgba(251, 146, 60, 0.45); }
+    .flag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      background: var(--red-soft);
+      border: 1px solid rgba(248, 113, 113, 0.5);
+      color: #fecaca;
+      margin: 0 5px 4px 0;
+    }
+    .flag-llm_down, .flag-partial_refusal {
+      background: var(--amber-soft);
+      border-color: rgba(251, 191, 36, 0.5);
+      color: #fde68a;
+    }
+    .flag-secrets_masked {
+      background: var(--cyan-soft);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #bae6fd;
+    }
+    .trace-list { list-style: none; padding: 0; margin: 0; }
+    .trace-list li {
+      padding: 9px 12px;
+      border-left: 3px solid var(--accent);
+      background: var(--surface-alt);
+      margin-bottom: 8px;
+      border-radius: 0 7px 7px 0;
+      font-size: 0.86rem;
+    }
+    .trace-step {
+      display: inline-block;
+      min-width: 118px;
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 0.73rem;
+      color: var(--accent);
+      margin-right: 10px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+    select, input, textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 9px 11px;
+      font-size: 0.88rem;
+      font-family: inherit;
+    }
+    select:focus, input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+    button {
+      background: linear-gradient(135deg, #2563eb, #0284c7);
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      padding: 10px 18px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.08); }
+    .error-banner {
+      background: var(--red-soft);
+      border: 1px solid var(--red);
+      color: #fecaca;
+      padding: 10px 12px;
+      border-radius: 7px;
+      margin-bottom: 12px;
+      font-size: 0.88rem;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.81rem; }
+    .diff-old { color: #f87171; text-decoration: line-through; }
+    .diff-new { color: #4ade80; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Conversation #{{ convo.id }} &mdash; Decision Trace &amp; Audit</h1>
+    <a href="/">&larr; Back to Dashboard</a>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="meta-grid">
+        <div>
+          <div class="meta-label">User</div>
+          <div class="meta-val">{{ convo.user_id }} ({{ convo.department }})</div>
+        </div>
+        <div>
+          <div class="meta-label">Timestamp (UTC)</div>
+          <div class="meta-val mono">{{ convo.created_at }}</div>
+        </div>
+        <div>
+          <div class="meta-label">Category</div>
+          <div class="meta-val">{{ convo.category }}</div>
+        </div>
+        <div>
+          <div class="meta-label">Priority</div>
+          <div class="meta-val">{{ convo.priority }}</div>
+        </div>
+        <div>
+          <div class="meta-label">Outcome</div>
+          <div class="meta-val"><span class="badge badge-{{ convo.outcome }}">{{ convo.outcome }}</span></div>
+        </div>
+        <div>
+          <div class="meta-label">KB / Ticket</div>
+          <div class="meta-val mono">{{ convo.article_id or '—' }} / {{ convo.ticket_id or '—' }}</div>
+        </div>
+        <div>
+          <div class="meta-label">LLM Used</div>
+          <div class="meta-val">{{ 'Yes (Gemini JSON)' if convo.llm_used else 'No (Rules / Template)' }}</div>
+        </div>
+        <div>
+          <div class="meta-label">Safety Flags</div>
+          <div class="meta-val">
+            {% for flag in convo.flags %}<span class="flag flag-{{ flag }}">{{ flag }}</span>{% endfor %}
+            {% if not convo.flags %}<span style="color:var(--muted)">None</span>{% endif %}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel two-col">
+      <div>
+        <h2>Masked User Message</h2>
+        <div class="box">{{ convo.masked_message }}</div>
+      </div>
+      <div>
+        <h2>Assistant Response</h2>
+        <div class="box">{{ convo.response_text }}</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Step-by-Step Decision Trace</h2>
+      <ul class="trace-list">
+        {% for item in convo.trace %}
+        <li><span class="trace-step">{{ item.step }}</span>{{ item.detail }}</li>
+        {% endfor %}
+      </ul>
+      <h2 style="margin-top:16px">Decision Reasons</h2>
+      <ul style="margin:0; padding-left:20px; color:var(--muted); font-size:0.88rem">
+        {% for reason in convo.reasons %}
+        <li>{{ reason }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="panel">
+      <h2>Human Override (Mandatory Reason &rarr; Audit Log)</h2>
+      {% if error %}
+      <div class="error-banner">{{ error }}</div>
+      {% endif %}
+      <form method="post" action="/override">
+        <input type="hidden" name="conversation_id" value="{{ convo.id }}" />
+        <div class="form-grid">
+          <div>
+            <label for="category">Category</label>
+            <select id="category" name="category">
+              {% for cat in categories %}
+              <option value="{{ cat }}" {% if cat == convo.category %}selected{% endif %}>{{ cat }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="priority">Priority</label>
+            <select id="priority" name="priority">
+              {% for pri in priorities %}
+              <option value="{{ pri }}" {% if pri == convo.priority %}selected{% endif %}>{{ pri }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="outcome">Outcome</label>
+            <select id="outcome" name="outcome">
+              {% for out in outcomes %}
+              <option value="{{ out }}" {% if out == convo.outcome %}selected{% endif %}>{{ out }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="changed_by">Helpdesk Lead / Reviewer</label>
+            <input id="changed_by" name="changed_by" value="it-lead" required />
+          </div>
+        </div>
+        <div style="margin-bottom:12px">
+          <label for="reason">Mandatory Override Reason *</label>
+          <textarea id="reason" name="reason" rows="2" placeholder="Required: explain why category, priority, or outcome is being overridden..." required></textarea>
+        </div>
+        <button type="submit">Apply Override &amp; Write Audit Log</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>Audit Trail ({{ audit_logs|length }})</h2>
+      {% if not audit_logs %}
+      <div style="color:var(--muted); font-size:0.88rem">No manual overrides recorded for this conversation.</div>
+      {% else %}
+      <table>
+        <thead>
+          <tr>
+            <th>When (UTC)</th>
+            <th>Who</th>
+            <th>Field</th>
+            <th>Change</th>
+            <th>Reason</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in audit_logs %}
+          <tr>
+            <td class="mono" style="white-space:nowrap">{{ log.changed_at }}</td>
+            <td>{{ log.changed_by }}</td>
+            <td class="mono">{{ log.field_name }}</td>
+            <td><span class="diff-old">{{ log.old_value }}</span> &rarr; <span class="diff-new">{{ log.new_value }}</span></td>
+            <td>{{ log.reason }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

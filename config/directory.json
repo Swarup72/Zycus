@@ -1,0 +1,62 @@
+{
+  "users": {
+    "amit.s": {
+      "username": "amit.s",
+      "full_name": "Amit Sharma",
+      "department": "Engineering",
+      "email": "amit.s@company.example",
+      "open_tickets": []
+    },
+    "neha.r": {
+      "username": "neha.r",
+      "full_name": "Neha Rao",
+      "department": "Finance",
+      "email": "neha.r@company.example",
+      "open_tickets": []
+    },
+    "rahul.m": {
+      "username": "rahul.m",
+      "full_name": "Rahul Mehta",
+      "department": "Sales",
+      "email": "rahul.m@company.example",
+      "open_tickets": [
+        {
+          "ticket_id": "INC-1042",
+          "category": "Email > Outlook",
+          "summary": "Outlook not syncing",
+          "priority": "Normal",
+          "status": "OPEN",
+          "created_days_ago": 1
+        }
+      ]
+    },
+    "sana.k": {
+      "username": "sana.k",
+      "full_name": "Sana Khan",
+      "department": "HR",
+      "email": "sana.k@company.example",
+      "open_tickets": []
+    },
+    "vikram.p": {
+      "username": "vikram.p",
+      "full_name": "Vikram Patel",
+      "department": "Engineering",
+      "email": "vikram.p@company.example",
+      "open_tickets": []
+    },
+    "divya.n": {
+      "username": "divya.n",
+      "full_name": "Divya Nair",
+      "department": "Marketing",
+      "email": "divya.n@company.example",
+      "open_tickets": []
+    },
+    "arjun.t": {
+      "username": "arjun.t",
+      "full_name": "Arjun Thakur",
+      "department": "Operations",
+      "email": "arjun.t@company.example",
+      "open_tickets": []
+    }
+  }
+}

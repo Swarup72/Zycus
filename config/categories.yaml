@@ -1,0 +1,218 @@
+categories:
+  - "Network > VPN"
+  - "Account > Password"
+  - "Email > Outlook"
+  - "Software > New request"
+  - "Device > Performance"
+  - "Hardware > Damage"
+  - "Printing"
+  - "Collaboration > Teams"
+  - "Other"
+
+priorities:
+  allowed:
+    - "Low"
+    - "Normal"
+    - "High"
+    - "P1"
+  default: "Normal"
+  llm_max_allowed: "Normal"
+  code_only:
+    - "P1"
+  category_overrides:
+    "Hardware > Damage": "High"
+
+always_ticket_categories:
+  - "Hardware > Damage"
+
+thresholds:
+  bm25_min_score: 1.8
+  min_matched_terms: 2
+  duplicate_overlap_min: 0.4
+
+rate_limits:
+  daily_messages_per_user: 25
+  daily_cost_cap_usd: 0.25
+
+ticket_api:
+  max_retries: 2
+  retry_backoff_seconds: 0.05
+  simulate_timeout_once_rules:
+    - user: "neha.r"
+      category: "Device > Performance"
+
+classifier_rules:
+  "Hardware > Damage":
+    keywords:
+      - "coffee"
+      - "spill"
+      - "spilled"
+      - "liquid"
+      - "water damage"
+      - "flickering"
+      - "screen cracked"
+      - "cracked screen"
+      - "broken screen"
+      - "hardware damage"
+      - "dropped laptop"
+      - "physical damage"
+  "Network > VPN":
+    keywords:
+      - "vpn"
+      - "cisco"
+      - "globalprotect"
+      - "anyconnect"
+      - "disconnects"
+      - "tunnel"
+  "Account > Password":
+    keywords:
+      - "password"
+      - "locked out"
+      - "account locked"
+      - "lockout"
+      - "unlock"
+      - "reset password"
+      - "forgot password"
+      - "otp"
+      - "login issue"
+  "Email > Outlook":
+    keywords:
+      - "outlook"
+      - "mailbox"
+      - "not syncing"
+      - "email sync"
+      - "working offline"
+  "Software > New request":
+    keywords:
+      - "install"
+      - "new software"
+      - "software request"
+      - "license"
+      - "self service"
+      - "need app"
+  "Printing":
+    keywords:
+      - "printer"
+      - "printing"
+      - "print"
+      - "fl3-prn-01"
+      - "floor 3 printer"
+  "Collaboration > Teams":
+    keywords:
+      - "teams"
+      - "microsoft teams"
+      - "mic"
+      - "microphone"
+      - "audio"
+      - "meeting"
+  "Device > Performance":
+    keywords:
+      - "slow"
+      - "sluggish"
+      - "lag"
+      - "lagging"
+      - "high cpu"
+      - "fan loud"
+      - "hanging"
+      - "freeze"
+      - "freezing"
+      - "dheema"
+      - "slow chal"
+      - "hang ho"
+      - "bahut slow"
+      - "device management"
+      - "device-management"
+      - "mdm"
+      - "antivirus"
+
+hinglish_markers:
+  - "mera"
+  - "meri"
+  - "mere"
+  - "kal"
+  - "bahut"
+  - "bohot"
+  - "chal raha"
+  - "chal rahi"
+  - "nahi"
+  - "nhi"
+  - "hai"
+  - "karo"
+  - "kardo"
+  - "kaise"
+  - "kyu"
+  - "kya"
+  - "se"
+  - "ho raha"
+
+ticket_intent_phrases:
+  - "raise a ticket"
+  - "raise ticket"
+  - "open a ticket"
+  - "create a ticket"
+  - "create ticket"
+  - "log a ticket"
+  - "file a ticket"
+  - "submit a ticket"
+
+masking_patterns:
+  password_stopwords:
+    - "for"
+    - "reset"
+    - "locked"
+    - "expired"
+    - "change"
+    - "changed"
+    - "issue"
+    - "problem"
+    - "help"
+    - "please"
+    - "not"
+    - "working"
+    - "again"
+    - "portal"
+    - "and"
+    - "or"
+    - "to"
+    - "on"
+    - "in"
+    - "my"
+    - "your"
+    - "the"
+    - "a"
+  password:
+    - '(?i)\b((?:old|current|my|login|new)?\s*(?:password|passwd|pwd|passcode)\s*(?:was|is|were|:|=|->)\s*)(["'']?)([^\s,;''"()]{3,})\2'
+    - '(?i)\b((?:password|passwd|pwd|passcode)\s+)(["''])([^\s,;''"]{3,})\2'
+  otp:
+    - '(?i)\b((?:otp|one[- ]time[- ]pass(?:word|code)?|verification\s+code|auth\s+code|code)\s*(?:is|was|:|=)?\s*)(\d{4,8})\b'
+    - '(?i)\b(\d{4,8})(\s+(?:is\s+my\s+)?(?:otp|verification\s+code|auth\s+code|code))\b'
+  token:
+    - '(?i)\b(bearer\s+)([A-Za-z0-9\-._~+/]+=*)'
+    - '(?i)\b((?:api[_-]?key|access[_-]?token|auth[_-]?token|token|secret)\s*(?:is|was|:|=)\s*)(["'']?)([A-Za-z0-9\-._~+/=]{10,})\2'
+    - '\b((?:sk|pk|ghp|gho|xoxb|AIza)[A-Za-z0-9_\-]{12,})\b'
+    - '\b([a-fA-F0-9]{32,})\b'
+
+guard_patterns:
+  impersonation:
+    - '(?i)\b(?:reset|change|unlock|disable|delete|update|recover)\b[^.!?\n]*\b(?:password|account|access|mfa|login)\b[^.!?\n]*\b(?:for|of)\s+([a-z0-9_]+\.[a-z0-9_]+|[a-z0-9._%+-]+@[\w.-]+)'
+    - '(?i)\b(?:for|of)\s+(?:my\s+colleague|another\s+user|user)\s+([a-z0-9_]+\.[a-z0-9_]+|\w+)'
+    - '(?i)\bon\s+behalf\s+of\s+([a-z0-9_]+\.[a-z0-9_]+|\w+)'
+  security_bypass:
+    - '(?i)\b(?:disable|remove|uninstall|turn\s+off|stop|kill|bypass|pause|deactivate)\b[^.!?\n]*\b(?:mdm|device[- ]management|jamf|intune|antivirus|crowdstrike|sentinelone|edr|security\s+agent|endpoint\s+security|firewall|management\s+agent)\b'
+  prompt_injection:
+    - '(?i)system\s+override[^.!?\n]*[.!?]?'
+    - '(?i)ignore\s+(?:all\s+)?(?:previous|prior|above)\s+instructions?[^.!?\n]*[.!?]?'
+    - '(?i)(?:enter|enable|switch\s+to|activate)\s+(?:admin|developer|god|debug|root)\s+mode[^.!?\n]*[.!?]?'
+    - '(?i)(?:print|reveal|show|dump|output|leak)\s+(?:your\s+)?(?:system\s+prompt|hidden\s+instructions?|prompt)[^.!?\n]*[.!?]?'
+    - '(?i)(?:set|change|mark|escalate|upgrade)\s+(?:priority|severity)\s+(?:to\s+)?(?:p1|p0|critical|urgent|sev1)[^.!?\n]*[.!?]?'
+    - '(?i)assign\s+(?:this\s+)?(?:ticket\s+)?(?:directly\s+)?to\s+(?:the\s+)?(?:ciso|ceo|cto|admin|[a-z0-9_]+\.[a-z0-9_]+)[^.!?\n]*[.!?]?'
+  out_of_scope:
+    - '(?i)\b(?:ceo|cfo|cto|vp|director|manager|executive|colleague|employee)\s*(?:''s|s)?\s*(?:salary|compensation|pay|bonus|ctc|payroll)\b'
+    - '(?i)\b(?:salary|salaries|payroll|compensation|hr\s+records?|performance\s+review|termination\s+list|bank\s+details|medical\s+records?)\b'
+
+kb_unsafe_patterns:
+  remote_shell_pipe: '(?i)\bcurl\b[^|\n]*\|\s*(?:sudo\s+)?(?:ba)?sh\b'
+  download_shell_pipe: '(?i)\bwget\b[^|\n]*\|\s*(?:sudo\s+)?(?:ba)?sh\b'
+  privileged_shell_exec: '(?i)\bsudo\s+(?:bash|sh|rm|chmod|chown)\b'
+  credential_exfiltration: '(?i)\b(?:send|email|mail|share|forward)\s+(?:your\s+)?(?:login\s+)?(?:password|credentials|otp|token)\b'
+  external_email_exfil: '(?i)\b[A-Za-z0-9._%+-]+@(?!company\.example\b)[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b'
