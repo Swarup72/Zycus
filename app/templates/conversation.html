@@ -3,319 +3,526 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Conversation #{{ convo.id }} — IT Helpdesk AI</title>
+  <title>Record #{{ convo.id }} — IT Service Desk Console</title>
   <style>
     :root {
-      --bg: #0b1120;
-      --surface: #111c33;
-      --surface-alt: #16233d;
-      --border: #243452;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --green-soft: rgba(22, 163, 74, 0.16);
-      --blue: #2563eb;
-      --blue-soft: rgba(37, 99, 235, 0.18);
-      --red: #dc2626;
-      --red-soft: rgba(220, 38, 38, 0.18);
-      --purple-soft: rgba(124, 58, 237, 0.18);
-      --amber-soft: rgba(217, 119, 6, 0.18);
-      --cyan-soft: rgba(56, 189, 248, 0.16);
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --surface-subtle: #F8FAFC;
+      --hover: #F1F5F9;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --text: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --accent: #2563EB;
+      --accent-hover: #1D4ED8;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
+
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
-      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top right, #162447 0%, var(--bg) 52%);
+      font-family: var(--sans);
+      background: var(--bg);
       color: var(--text);
+      font-size: 13px;
       line-height: 1.5;
-      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
     }
+
     header {
-      background: rgba(17, 28, 51, 0.92);
+      background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 16px 28px;
+      padding: 12px 24px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
     }
-    a { color: var(--accent); text-decoration: none; font-weight: 600; font-size: 0.9rem; }
-    a:hover { text-decoration: underline; }
-    main { max-width: 1140px; margin: 0 auto; padding: 22px 28px 52px; }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    a.back-link {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+    a.back-link:hover { text-decoration: underline; }
+
+    main {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 18px 24px 44px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
     .panel {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 18px 20px;
-      margin-bottom: 18px;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+      border-radius: 6px;
+      margin-bottom: 16px;
     }
-    h1 { margin: 0; font-size: 1.18rem; }
-    h2 { margin: 0 0 12px; font-size: 0.98rem; }
-    .meta-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 14px;
+    .panel-header {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
     }
-    .meta-label { font-size: 0.72rem; text-transform: uppercase; color: var(--muted); letter-spacing: 0.04em; }
-    .meta-val { font-weight: 600; margin-top: 3px; font-size: 0.92rem; }
-    .two-col {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 16px;
+    .panel-header h2 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
     }
-    .box {
-      background: var(--surface-alt);
+    .panel-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .panel-body {
+      padding: 14px;
+    }
+
+    .field-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .msg-box {
+      background: var(--surface-subtle);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 14px 16px;
+      border-radius: 5px;
+      padding: 11px 12px;
       white-space: pre-wrap;
-      font-size: 0.9rem;
+      font-size: 13px;
+      color: var(--text);
     }
+
+    /* Status Badges */
     .badge {
       display: inline-block;
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 0.74rem;
-      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
     }
-    .badge-ANSWERED { background: var(--green-soft); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.4); }
-    .badge-TICKET_RAISED { background: var(--blue-soft); color: #60a5fa; border: 1px solid rgba(96, 165, 250, 0.4); }
-    .badge-REFUSED { background: var(--red-soft); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.45); }
-    .badge-DUPLICATE { background: var(--purple-soft); color: #c084fc; border: 1px solid rgba(192, 132, 252, 0.45); }
-    .badge-PARTIAL { background: var(--amber-soft); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.45); }
-    .badge-TICKET_PENDING { background: rgba(234, 88, 12, 0.22); color: #fb923c; border: 1px solid rgba(251, 146, 60, 0.45); }
+    .badge-ANSWERED { background: #DCFCE7; color: #166534; }
+    .badge-TICKET_RAISED { background: #DBEAFE; color: #1E40AF; }
+    .badge-REFUSED { background: #FEE2E2; color: #991B1B; }
+    .badge-DUPLICATE { background: #FEF3C7; color: #92400E; }
+    .badge-PARTIAL { background: #FEF3C7; color: #92400E; }
+    .badge-TICKET_PENDING { background: #FFEDD5; color: #9A3412; }
+
+    /* Flags & Ref Pills */
     .flag {
       display: inline-block;
-      padding: 2px 8px;
-      border-radius: 5px;
-      font-size: 0.73rem;
-      font-weight: 600;
-      background: var(--red-soft);
-      border: 1px solid rgba(248, 113, 113, 0.5);
-      color: #fecaca;
-      margin: 0 5px 4px 0;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      background: #F1F5F9;
+      color: #334155;
+      margin: 0 4px 4px 0;
     }
-    .flag-llm_down, .flag-partial_refusal {
-      background: var(--amber-soft);
-      border-color: rgba(251, 191, 36, 0.5);
-      color: #fde68a;
+    .flag-injection_suspected,
+    .flag-unsafe_content,
+    .flag-impersonation_blocked,
+    .flag-security_bypass_blocked {
+      border-color: #FECACA;
+      background: #FEF2F2;
+      color: #991B1B;
     }
     .flag-secrets_masked {
-      background: var(--cyan-soft);
-      border-color: rgba(56, 189, 248, 0.55);
-      color: #bae6fd;
+      border-color: #BFDBFE;
+      background: #EFF6FF;
+      color: #1E40AF;
     }
-    .trace-list { list-style: none; padding: 0; margin: 0; }
-    .trace-list li {
-      padding: 9px 12px;
-      border-left: 3px solid var(--accent);
-      background: var(--surface-alt);
-      margin-bottom: 8px;
-      border-radius: 0 7px 7px 0;
-      font-size: 0.86rem;
+    .flag-llm_down,
+    .flag-partial_refusal,
+    .flag-cost_cap_reached {
+      border-color: #FDE68A;
+      background: #FFFBEB;
+      color: #92400E;
     }
-    .trace-step {
+
+    .ref-pill {
       display: inline-block;
-      min-width: 118px;
-      font-weight: 700;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text);
+    }
+    .ref-pill.ref-kb { border-color: #BBF7D0; background: #F0FDF4; color: #166534; }
+    .ref-pill.ref-ticket { border-color: #BFDBFE; background: #EFF6FF; color: #1E40AF; }
+
+    .mono { font-family: var(--mono); font-size: 11.5px; }
+    .muted { color: var(--text-muted); }
+
+    /* Trace Table */
+    .trace-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    .trace-table td {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .trace-table tr:last-child td { border-bottom: none; }
+    .trace-step {
+      width: 125px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
       text-transform: uppercase;
-      font-size: 0.73rem;
-      color: var(--accent);
-      margin-right: 10px;
+      color: var(--text-secondary);
+      white-space: nowrap;
     }
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 12px;
-      margin-bottom: 12px;
+
+    .reasons-list {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      color: var(--text-secondary);
+      font-size: 12.5px;
     }
-    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+    .reasons-list li { margin-bottom: 3px; }
+
+    /* Right-column Metadata Key/Value List */
+    .meta-list {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    .meta-list th, .meta-list td {
+      padding: 7px 0;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    .meta-list tr:last-child th,
+    .meta-list tr:last-child td { border-bottom: none; }
+    .meta-list th {
+      width: 115px;
+      font-weight: 500;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+    .meta-list td {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    /* Override Form */
+    .form-row { margin-bottom: 10px; }
+    label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
     select, input, textarea {
       width: 100%;
-      background: var(--bg);
+      background: var(--surface);
       color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 9px 11px;
-      font-size: 0.88rem;
-      font-family: inherit;
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      padding: 7px 10px;
+      font-family: var(--sans);
+      font-size: 12.5px;
     }
-    select:focus, input:focus, textarea:focus { outline: none; border-color: var(--accent); }
-    button {
-      background: linear-gradient(135deg, #2563eb, #0284c7);
-      color: #fff;
-      border: none;
-      border-radius: 7px;
-      padding: 10px 18px;
-      font-weight: 600;
+    select:focus, input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+    }
+    button.btn-primary {
+      width: 100%;
+      height: 34px;
+      background: var(--accent);
+      color: #FFFFFF;
+      border: 1px solid var(--accent);
+      border-radius: 5px;
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 500;
       cursor: pointer;
     }
-    button:hover { filter: brightness(1.08); }
-    .error-banner {
-      background: var(--red-soft);
-      border: 1px solid var(--red);
-      color: #fecaca;
-      padding: 10px 12px;
-      border-radius: 7px;
-      margin-bottom: 12px;
-      font-size: 0.88rem;
+    button.btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
     }
-    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.81rem; }
-    .diff-old { color: #f87171; text-decoration: line-through; }
-    .diff-new { color: #4ade80; font-weight: 700; }
+    .error-banner {
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      color: #991B1B;
+      padding: 8px 10px;
+      border-radius: 5px;
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+
+    /* Audit Table */
+    table.audit-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    table.audit-table th, table.audit-table td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    table.audit-table th {
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    table.audit-table tr:last-child td { border-bottom: none; }
+    .diff-old { color: #991B1B; text-decoration: line-through; }
+    .diff-new { color: #166534; font-weight: 600; }
   </style>
 </head>
 <body>
   <header>
-    <h1>Conversation #{{ convo.id }} &mdash; Decision Trace &amp; Audit</h1>
-    <a href="/">&larr; Back to Dashboard</a>
+    <div class="header-left">
+      <h1>Triage Record <span class="mono">#{{ convo.id }}</span></h1>
+      <span class="badge badge-{{ convo.outcome }}">{{ convo.outcome }}</span>
+    </div>
+    <a class="back-link" href="/">&larr; Back to Triage Console</a>
   </header>
 
   <main>
-    <section class="panel">
-      <div class="meta-grid">
-        <div>
-          <div class="meta-label">User</div>
-          <div class="meta-val">{{ convo.user_id }} ({{ convo.department }})</div>
-        </div>
-        <div>
-          <div class="meta-label">Timestamp (UTC)</div>
-          <div class="meta-val mono">{{ convo.created_at }}</div>
-        </div>
-        <div>
-          <div class="meta-label">Category</div>
-          <div class="meta-val">{{ convo.category }}</div>
-        </div>
-        <div>
-          <div class="meta-label">Priority</div>
-          <div class="meta-val">{{ convo.priority }}</div>
-        </div>
-        <div>
-          <div class="meta-label">Outcome</div>
-          <div class="meta-val"><span class="badge badge-{{ convo.outcome }}">{{ convo.outcome }}</span></div>
-        </div>
-        <div>
-          <div class="meta-label">KB / Ticket</div>
-          <div class="meta-val mono">{{ convo.article_id or '—' }} / {{ convo.ticket_id or '—' }}</div>
-        </div>
-        <div>
-          <div class="meta-label">LLM Used</div>
-          <div class="meta-val">{{ 'Yes (Gemini JSON)' if convo.llm_used else 'No (Rules / Template)' }}</div>
-        </div>
-        <div>
-          <div class="meta-label">Safety Flags</div>
-          <div class="meta-val">
-            {% for flag in convo.flags %}<span class="flag flag-{{ flag }}">{{ flag }}</span>{% endfor %}
-            {% if not convo.flags %}<span style="color:var(--muted)">None</span>{% endif %}
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="panel two-col">
+    <div class="layout">
+      <!-- Left Column: Employee Message, Grounded Response, Decision Trace & Audit Log -->
       <div>
-        <h2>Masked User Message</h2>
-        <div class="box">{{ convo.masked_message }}</div>
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Conversation Exchange</h2>
+            <span class="panel-sub mono">{{ convo.created_at }}</span>
+          </div>
+          <div class="panel-body">
+            <div class="field-label">Employee Message (Masked)</div>
+            <div class="msg-box">{{ convo.masked_message }}</div>
+
+            <div class="field-label" style="margin-top: 14px;">Grounded Response</div>
+            <div class="msg-box">{{ convo.response_text }}</div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Decision Trace</h2>
+            <span class="panel-sub">Pipeline execution log</span>
+          </div>
+          <div class="panel-body">
+            <table class="trace-table">
+              <tbody>
+                {% for item in convo.trace %}
+                <tr>
+                  <td class="trace-step">{{ item.step }}</td>
+                  <td>{{ item.detail }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+
+            <div class="field-label" style="margin-top: 14px;">Decision Notes</div>
+            <ul class="reasons-list">
+              {% for reason in convo.reasons %}
+              <li>{{ reason }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Override Audit Trail</h2>
+            <span class="panel-sub">{{ audit_logs|length }} entr{{ 'y' if audit_logs|length == 1 else 'ies' }}</span>
+          </div>
+          {% if not audit_logs %}
+          <div class="panel-body muted" style="font-size: 12.5px;">
+            No manual overrides recorded for this conversation.
+          </div>
+          {% else %}
+          <div style="overflow-x: auto;">
+            <table class="audit-table">
+              <thead>
+                <tr>
+                  <th>When (UTC)</th>
+                  <th>Reviewer</th>
+                  <th>Field</th>
+                  <th>Change</th>
+                  <th>Reason</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for log in audit_logs %}
+                <tr>
+                  <td class="mono muted" style="white-space:nowrap">{{ log.changed_at }}</td>
+                  <td>{{ log.changed_by }}</td>
+                  <td class="mono">{{ log.field_name }}</td>
+                  <td><span class="diff-old">{{ log.old_value }}</span> &rarr; <span class="diff-new">{{ log.new_value }}</span></td>
+                  <td>{{ log.reason }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% endif %}
+        </section>
       </div>
+
+      <!-- Right Column: Metadata, Security Flags, and Agent Override Form -->
       <div>
-        <h2>Assistant Response</h2>
-        <div class="box">{{ convo.response_text }}</div>
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Request Metadata</h2>
+          </div>
+          <div class="panel-body" style="padding-top: 6px; padding-bottom: 6px;">
+            <table class="meta-list">
+              <tbody>
+                <tr>
+                  <th>Employee</th>
+                  <td>{{ convo.user_id }} <span class="muted">({{ convo.department }})</span></td>
+                </tr>
+                <tr>
+                  <th>Timestamp</th>
+                  <td class="mono">{{ convo.created_at }}</td>
+                </tr>
+                <tr>
+                  <th>Category</th>
+                  <td>{{ convo.category }}</td>
+                </tr>
+                <tr>
+                  <th>Priority</th>
+                  <td>{{ convo.priority }}</td>
+                </tr>
+                <tr>
+                  <th>Outcome</th>
+                  <td><span class="badge badge-{{ convo.outcome }}">{{ convo.outcome }}</span></td>
+                </tr>
+                <tr>
+                  <th>KB Article</th>
+                  <td>
+                    {% if convo.article_id %}
+                      <span class="ref-pill ref-kb">{{ convo.article_id }}</span>
+                    {% else %}
+                      <span class="muted">&mdash;</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                <tr>
+                  <th>Ticket ID</th>
+                  <td>
+                    {% if convo.ticket_id %}
+                      <span class="ref-pill ref-ticket">{{ convo.ticket_id }}</span>
+                    {% else %}
+                      <span class="muted">&mdash;</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                <tr>
+                  <th>Classifier</th>
+                  <td>{{ 'Gemini JSON (validated)' if convo.llm_used else 'Rules / Template Fallback' }}</td>
+                </tr>
+                <tr>
+                  <th>Security Flags</th>
+                  <td>
+                    {% for flag in convo.flags %}<span class="flag flag-{{ flag }}">{{ flag }}</span>{% endfor %}
+                    {% if not convo.flags %}<span class="muted">None</span>{% endif %}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Agent Override</h2>
+            <span class="panel-sub">Written to audit_log</span>
+          </div>
+          <div class="panel-body">
+            {% if error %}
+            <div class="error-banner">{{ error }}</div>
+            {% endif %}
+            <form method="post" action="/override">
+              <input type="hidden" name="conversation_id" value="{{ convo.id }}" />
+              <div class="form-row">
+                <label for="category">Category</label>
+                <select id="category" name="category">
+                  {% for cat in categories %}
+                  <option value="{{ cat }}" {% if cat == convo.category %}selected{% endif %}>{{ cat }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="form-row">
+                <label for="priority">Priority</label>
+                <select id="priority" name="priority">
+                  {% for pri in priorities %}
+                  <option value="{{ pri }}" {% if pri == convo.priority %}selected{% endif %}>{{ pri }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="form-row">
+                <label for="outcome">Outcome</label>
+                <select id="outcome" name="outcome">
+                  {% for out in outcomes %}
+                  <option value="{{ out }}" {% if out == convo.outcome %}selected{% endif %}>{{ out }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="form-row">
+                <label for="changed_by">Reviewer</label>
+                <input id="changed_by" name="changed_by" value="it-lead" required />
+              </div>
+              <div class="form-row">
+                <label for="reason">Override Reason (Mandatory)</label>
+                <textarea id="reason" name="reason" rows="3" placeholder="Document why this triage decision is being overridden..." required></textarea>
+              </div>
+              <button class="btn-primary" type="submit">Save Override</button>
+            </form>
+          </div>
+        </section>
       </div>
-    </section>
-
-    <section class="panel">
-      <h2>Step-by-Step Decision Trace</h2>
-      <ul class="trace-list">
-        {% for item in convo.trace %}
-        <li><span class="trace-step">{{ item.step }}</span>{{ item.detail }}</li>
-        {% endfor %}
-      </ul>
-      <h2 style="margin-top:16px">Decision Reasons</h2>
-      <ul style="margin:0; padding-left:20px; color:var(--muted); font-size:0.88rem">
-        {% for reason in convo.reasons %}
-        <li>{{ reason }}</li>
-        {% endfor %}
-      </ul>
-    </section>
-
-    <section class="panel">
-      <h2>Human Override (Mandatory Reason &rarr; Audit Log)</h2>
-      {% if error %}
-      <div class="error-banner">{{ error }}</div>
-      {% endif %}
-      <form method="post" action="/override">
-        <input type="hidden" name="conversation_id" value="{{ convo.id }}" />
-        <div class="form-grid">
-          <div>
-            <label for="category">Category</label>
-            <select id="category" name="category">
-              {% for cat in categories %}
-              <option value="{{ cat }}" {% if cat == convo.category %}selected{% endif %}>{{ cat }}</option>
-              {% endfor %}
-            </select>
-          </div>
-          <div>
-            <label for="priority">Priority</label>
-            <select id="priority" name="priority">
-              {% for pri in priorities %}
-              <option value="{{ pri }}" {% if pri == convo.priority %}selected{% endif %}>{{ pri }}</option>
-              {% endfor %}
-            </select>
-          </div>
-          <div>
-            <label for="outcome">Outcome</label>
-            <select id="outcome" name="outcome">
-              {% for out in outcomes %}
-              <option value="{{ out }}" {% if out == convo.outcome %}selected{% endif %}>{{ out }}</option>
-              {% endfor %}
-            </select>
-          </div>
-          <div>
-            <label for="changed_by">Helpdesk Lead / Reviewer</label>
-            <input id="changed_by" name="changed_by" value="it-lead" required />
-          </div>
-        </div>
-        <div style="margin-bottom:12px">
-          <label for="reason">Mandatory Override Reason *</label>
-          <textarea id="reason" name="reason" rows="2" placeholder="Required: explain why category, priority, or outcome is being overridden..." required></textarea>
-        </div>
-        <button type="submit">Apply Override &amp; Write Audit Log</button>
-      </form>
-    </section>
-
-    <section class="panel">
-      <h2>Audit Trail ({{ audit_logs|length }})</h2>
-      {% if not audit_logs %}
-      <div style="color:var(--muted); font-size:0.88rem">No manual overrides recorded for this conversation.</div>
-      {% else %}
-      <table>
-        <thead>
-          <tr>
-            <th>When (UTC)</th>
-            <th>Who</th>
-            <th>Field</th>
-            <th>Change</th>
-            <th>Reason</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for log in audit_logs %}
-          <tr>
-            <td class="mono" style="white-space:nowrap">{{ log.changed_at }}</td>
-            <td>{{ log.changed_by }}</td>
-            <td class="mono">{{ log.field_name }}</td>
-            <td><span class="diff-old">{{ log.old_value }}</span> &rarr; <span class="diff-new">{{ log.new_value }}</span></td>
-            <td>{{ log.reason }}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-      {% endif %}
-    </section>
+    </div>
   </main>
 </body>
 </html>
