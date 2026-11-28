@@ -257,11 +257,46 @@
       border-color: rgba(56, 189, 248, 0.55);
       color: #bae6fd;
     }
-    .flag-partial_refusal {
+    .flag-partial_refusal, .flag-cost_cap_reached {
       background: var(--amber-soft);
       border-color: rgba(251, 191, 36, 0.55);
       color: #fde68a;
     }
+
+    /* Compact Category Breakdown */
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .cat-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .cat-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .cat-rate { color: #4ade80; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.78rem; }
+    .cat-bar {
+      height: 5px;
+      background: rgba(148, 163, 184, 0.18);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 7px 0 6px;
+    }
+    .cat-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #16a34a, #38bdf8);
+      border-radius: 999px;
+    }
+    .cat-meta { font-size: 0.73rem; color: var(--muted); }
 
     .ref-pill {
       display: inline-block;
@@ -299,7 +334,7 @@
       </div>
     </div>
     <div class="header-pill">
-      Deflection Rate: <strong>{{ stats.deflection_rate }}%</strong> &nbsp;&middot;&nbsp; Security Flagged: <strong>{{ stats.flagged_conversations }}</strong>
+      Deflection: <strong>{{ stats.deflection_rate }}%</strong> &nbsp;&middot;&nbsp; Flagged: <strong>{{ stats.flagged_conversations }}</strong> &nbsp;&middot;&nbsp; Today LLM: <strong>{{ stats.daily_tokens }} tok (${{ "%.4f"|format(stats.daily_cost_usd) }})</strong>
     </div>
   </header>
 
@@ -362,6 +397,31 @@
       </div>
       <div id="chatReply" class="chat-reply"></div>
     </section>
+
+    {% if stats.by_category %}
+    <section class="panel" style="padding: 14px 20px;">
+      <div class="panel-head" style="margin-bottom: 10px;">
+        <h2>Category Breakdown &amp; Deflection Rate</h2>
+        <span class="panel-note">Overall deflection: <strong>{{ stats.deflection_rate }}%</strong> ({{ stats.deflected }}/{{ stats.total }})</span>
+      </div>
+      <div class="cat-grid">
+        {% for item in stats.by_category %}
+        <div class="cat-card">
+          <div class="cat-top">
+            <span>{{ item.category }}</span>
+            <span class="cat-rate">{{ item.deflection_rate }}%</span>
+          </div>
+          <div class="cat-bar">
+            <div class="cat-bar-fill" style="width: {{ item.deflection_rate }}%"></div>
+          </div>
+          <div class="cat-meta">
+            {{ item.total }} total &middot; {{ item.deflected }} deflected &middot; {{ item.tickets }} ticket &middot; {{ item.refused }} refused/partial
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
 
     <section class="panel">
       <div class="panel-head">

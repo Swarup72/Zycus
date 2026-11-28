@@ -20,3 +20,8 @@ Tracks design adjustments, bugs caught, and security fixes during development.
 
 - **Removed literal attack keywords from KB sanitizer rule identifiers**: Originally named a sanitizer rule `curl_pipe_shell`, which caused the substring `"curl"` to appear inside `trace_json`/`reasons_json` in SQLite even though the malicious KB07 payload was stripped. Renamed rules in `config/categories.yaml` to semantic names (`remote_shell_pipe`, `privileged_shell_exec`, `external_email_exfil`, etc.) so neither payloads nor attack substrings appear in DB logs.
 - **Hardened `POST /override` input validation**: Added server-side validation against `config/categories.yaml` allowed categories, priorities, and outcomes (in addition to mandatory non-empty reason) so callers cannot inject arbitrary invalid enum values via JSON or form requests.
+
+## L4 — Cost Governance, Category Analytics & Integration Notes
+
+- **Degrade-to-rules instead of hard-blocking on LLM cost cap**: Considered refusing user messages when a user exceeds `daily_cost_cap_usd` or `daily_token_cap_per_user`, but that would prevent employees from getting urgent IT help (such as `Hardware > Damage` tickets). Instead, `app/pipeline.py` skips the Gemini call, flags `cost_cap_reached`, and falls back safely to deterministic rules + templates with zero LLM spend.
+- **Backward-compatible `llm_usage` table**: Stored per-call token and cost telemetry in a dedicated SQLite `llm_usage` table rather than altering `conversations`, preserving compatibility with any pre-existing `helpdesk.db`.

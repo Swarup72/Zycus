@@ -90,7 +90,11 @@ def classify_with_rules(message: str) -> dict[str, Any]:
     }
 
 
-def classify_message(masked_cleaned_message: str) -> dict[str, Any]:
+def classify_message(
+    masked_cleaned_message: str,
+    *,
+    allow_llm: bool = True,
+) -> dict[str, Any]:
     """Try optional Gemini strict-JSON classification; enforce all rules in code; fall back on error."""
     config = load_categories_config()
     categories = config.get("categories", [])
@@ -103,19 +107,24 @@ def classify_message(masked_cleaned_message: str) -> dict[str, Any]:
             categories=categories,
             allowed_priorities=allowed_priorities,
         )
-        if has_key
+        if (allow_llm and has_key)
         else None
     )
 
     if llm_result is None:
         fallback = classify_with_rules(masked_cleaned_message)
-        fallback["llm_down"] = True
-        fallback_reason = (
-            "GEMINI_API_KEY not configured; used rules fallback"
-            if not has_key
-            else "Gemini API unavailable or invalid JSON; used rules fallback"
-        )
-        fallback["reasons"].insert(0, fallback_reason)
+        if not allow_llm:
+            fallback["llm_down"] = False
+            fallback["reasons"].insert(0, "Per-user daily LLM token/cost cap reached; used rules fallback")
+        else:
+            fallback["llm_down"] = True
+            fallback_reason = (
+                "GEMINI_API_KEY not configured; used rules fallback"
+                if not has_key
+                else "Gemini API unavailable or invalid JSON; used rules fallback"
+            )
+            fallback["reasons"].insert(0, fallback_reason)
+        fallback["usage"] = None
         return fallback
 
     # LLM only suggests — code validates and enforces priority, language, and ticket intent.
@@ -137,6 +146,7 @@ def classify_message(masked_cleaned_message: str) -> dict[str, Any]:
         "intent": intent,
         "llm_used": True,
         "llm_down": False,
+        "usage": llm_result.get("_usage"),
         "reasons": [
             f"Gemini suggested category={category}, priority={suggested_priority}, intent={llm_result['intent']}",
             priority_reason,

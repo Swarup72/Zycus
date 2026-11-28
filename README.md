@@ -8,7 +8,7 @@ A safety-first IT Helpdesk AI Assistant with a FastAPI backend, SQLite audit/con
 | --- | --- | --- |
 | Identity | **Code** (`directory.py`) | Resolved strictly from `X-User` header or UI dropdown, never from message text |
 | Secret masking | **Code** (`masking.py`) | Redacts passwords, OTPs, tokens/API keys to `[REDACTED]` before any LLM call, DB write, or log |
-| Rate limiting | **Code** (`pipeline.py`, `db.py`) | Per-user daily message cap from `config/categories.yaml`; zero LLM calls when exceeded |
+| Rate & cost limits | **Code** (`pipeline.py`, `db.py`) | Per-user daily message cap + per-user daily LLM token/cost cap from `config/categories.yaml`; over cost cap degrades safely to rules (`cost_cap_reached`) |
 | Hard guards | **Code** (`guards.py`) | Impersonation refusal, MDM/AV bypass refusal + ticket offer, prompt-injection stripping, out-of-scope / partial refusal |
 | Classification | **LLM (optional) → Code validates** (`llm.py`, `classifier.py`) | Gemini REST `generateContent` strict JSON (`responseMimeType: application/json`), validated in code; automatic rules fallback + `llm_down` flag |
 | Priority & routing | **Code** (`classifier.py`, `pipeline.py`) | `Hardware > Damage` = `High`; `P1` is code-only; LLM can never assign to a person |
@@ -60,6 +60,19 @@ python eval/run_eval.py --db helpdesk.db --keep-db
 - **L1 (Complete)**: Mock directory & ticket API, `/chat`, rules classifier, answer/ticket routing, SQLite logging, and dashboard/trace UI.
 - **L2 (Complete)**: Pre-pipeline secret masking, hard guards (impersonation, security bypass, prompt-injection stripping, partial out-of-scope), KB sanitizer, BM25 retrieval with thresholds, Gemini REST strict-JSON client + rules fallback, duplicate check, rate limits, Scenario 9 timeout/retry idempotency, and Hinglish responses.
 - **L3 (Complete)**: 11-scenario evaluation suite (`eval/scenarios.json`, `eval/run_eval.py`, `eval_output.txt`), end-to-end verified mandatory-reason human override & `audit_log`, and presentation-ready operations dashboard UI.
+- **L4 (Complete)**: Per-user daily token/cost cap (`llm_usage` table + graceful rules degradation), Category Breakdown & Deflection Rate dashboard summary, and production Teams/ServiceNow/Jira integration notes.
+
+## Production Integration (Microsoft Teams & ServiceNow/Jira)
+
+- **Microsoft Teams**:
+  - Host a thin Bot Framework / Teams App webhook (`POST /api/messages`) that validates the Microsoft Entra ID (Azure AD) JWT and resolves the authenticated sender from `activity.from.aadObjectId` against corporate directory/Graph API — passing that verified identity as `X-User` into `process_chat()` (never trusting names typed in chat).
+  - Render responses as Adaptive Cards with explicit KB citation badges (`KB01`), safety reminders, and an optional *"Still need help? Raise Ticket"* button that invokes the same idempotent ticket flow.
+- **ServiceNow / Jira Service Management**:
+  - Swap `MockTicketAPI` in `app/tickets.py` with an HTTP adapter targeting ServiceNow Table API (`POST /api/now/table/incident`) or Jira Service Management (`POST /rest/api/3/issue`).
+  - Persist `idempotency_key` in a uniquely indexed correlation field (`correlation_id` in ServiceNow / custom field in Jira) so retries after gateway timeouts return the existing incident instead of creating duplicates.
+  - Back `TICKET_PENDING` records with a background reconciliation worker/dead-letter queue that retries idempotently once the ITSM API recovers, and consume ITSM status webhooks to keep each user's `open_tickets` cache accurate for `DUPLICATE` detection.
+- **Governance & Observability**:
+  - Enforce SSO + RBAC on the Operations Dashboard and `POST /override`, store LLM/ITSM credentials in a secret manager (Key Vault / AWS Secrets Manager), and export deflection rate, guard triggers (`injection_suspected`, `unsafe_content`), and `llm_usage` spend to Prometheus/OpenTelemetry.
 
 ## Known Limitations
 

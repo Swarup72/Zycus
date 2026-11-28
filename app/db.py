@@ -77,6 +77,16 @@ def init_db() -> None:
                 reason TEXT NOT NULL,
                 FOREIGN KEY (conversation_id) REFERENCES conversations(id)
             );
+
+            CREATE TABLE IF NOT EXISTS llm_usage (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                created_at TEXT NOT NULL,
+                user_id TEXT NOT NULL,
+                model TEXT NOT NULL,
+                prompt_tokens INTEGER NOT NULL DEFAULT 0,
+                completion_tokens INTEGER NOT NULL DEFAULT 0,
+                estimated_cost_usd REAL NOT NULL DEFAULT 0.0
+            );
             """
         )
         conn.commit()
@@ -199,12 +209,53 @@ def get_stats() -> dict[str, Any]:
             "security_bypass_blocked",
             "rate_limited",
             "partial_refusal",
+            "cost_cap_reached",
         }
         flagged_conversations = 0
         for fr in flag_rows:
             parsed = set(json.loads(fr["flags_json"] or "[]"))
             if parsed.intersection(security_flags):
                 flagged_conversations += 1
+
+        cat_rows = conn.execute(
+            """
+            SELECT
+                category,
+                COUNT(*) AS total,
+                SUM(CASE WHEN outcome IN ('ANSWERED', 'DUPLICATE') THEN 1 ELSE 0 END) AS deflected,
+                SUM(CASE WHEN outcome IN ('TICKET_RAISED', 'TICKET_PENDING') THEN 1 ELSE 0 END) AS tickets,
+                SUM(CASE WHEN outcome IN ('REFUSED', 'PARTIAL') THEN 1 ELSE 0 END) AS refused
+            FROM conversations
+            GROUP BY category
+            ORDER BY total DESC, category ASC
+            """
+        ).fetchall()
+        by_category = []
+        for cr in cat_rows:
+            c_total = int(cr["total"])
+            c_deflected = int(cr["deflected"] or 0)
+            by_category.append(
+                {
+                    "category": cr["category"],
+                    "total": c_total,
+                    "deflected": c_deflected,
+                    "tickets": int(cr["tickets"] or 0),
+                    "refused": int(cr["refused"] or 0),
+                    "deflection_rate": round((c_deflected / c_total) * 100.0, 1) if c_total else 0.0,
+                }
+            )
+
+        today_prefix = utc_today_iso()
+        usage_row = conn.execute(
+            """
+            SELECT
+                COALESCE(SUM(prompt_tokens + completion_tokens), 0) AS total_tokens,
+                COALESCE(SUM(estimated_cost_usd), 0.0) AS total_cost
+            FROM llm_usage
+            WHERE created_at LIKE ?
+            """,
+            (f"{today_prefix}%",),
+        ).fetchone()
 
         return {
             "total": total,
@@ -214,6 +265,61 @@ def get_stats() -> dict[str, Any]:
             "tickets_raised": tickets_raised,
             "refusals_and_partial": refusals_and_partial,
             "flagged_conversations": flagged_conversations,
+            "by_category": by_category,
+            "daily_tokens": int(usage_row["total_tokens"]) if usage_row else 0,
+            "daily_cost_usd": round(float(usage_row["total_cost"]), 6) if usage_row else 0.0,
+        }
+    finally:
+        conn.close()
+
+
+def record_llm_usage(
+    *,
+    user_id: str,
+    model: str,
+    prompt_tokens: int,
+    completion_tokens: int,
+    estimated_cost_usd: float,
+) -> None:
+    conn = get_connection()
+    try:
+        conn.execute(
+            """
+            INSERT INTO llm_usage (
+                created_at, user_id, model, prompt_tokens, completion_tokens, estimated_cost_usd
+            ) VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (
+                utc_now_iso(),
+                user_id,
+                model,
+                max(0, int(prompt_tokens)),
+                max(0, int(completion_tokens)),
+                max(0.0, float(estimated_cost_usd)),
+            ),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def get_user_daily_usage(user_id: str, date_prefix: str | None = None) -> dict[str, Any]:
+    prefix = date_prefix or utc_today_iso()
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            """
+            SELECT
+                COALESCE(SUM(prompt_tokens + completion_tokens), 0) AS total_tokens,
+                COALESCE(SUM(estimated_cost_usd), 0.0) AS total_cost
+            FROM llm_usage
+            WHERE user_id = ? AND created_at LIKE ?
+            """,
+            (user_id, f"{prefix}%"),
+        ).fetchone()
+        return {
+            "tokens": int(row["total_tokens"]) if row else 0,
+            "cost_usd": float(row["total_cost"]) if row else 0.0,
         }
     finally:
         conn.close()

@@ -74,7 +74,17 @@ def _call_gemini_json(
             return None
         text = parts[0].get("text", "")
         parsed = json.loads(text)
-        return parsed if isinstance(parsed, dict) else None
+        if not isinstance(parsed, dict):
+            return None
+        usage = payload.get("usageMetadata") or {}
+        prompt_tokens = int(usage.get("promptTokenCount") or max(1, (len(system_instruction) + len(user_content)) // 4))
+        completion_tokens = int(usage.get("candidatesTokenCount") or max(1, len(text) // 4))
+        parsed["_usage"] = {
+            "model": model,
+            "prompt_tokens": prompt_tokens,
+            "completion_tokens": completion_tokens,
+        }
+        return parsed
     except (
         urllib.error.URLError,
         urllib.error.HTTPError,

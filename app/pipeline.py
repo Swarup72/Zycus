@@ -6,7 +6,12 @@ from typing import Any
 
 from app import load_categories_config, load_kb_articles
 from app.classifier import classify_message
-from app.db import get_user_daily_count, log_conversation
+from app.db import (
+    get_user_daily_count,
+    get_user_daily_usage,
+    log_conversation,
+    record_llm_usage,
+)
 from app.directory import get_user
 from app.guards import run_hard_guards, sanitize_kb_article
 from app.llm import llm_phrase_answer
@@ -230,8 +235,29 @@ def process_chat(
 
     working_message = guard.cleaned_message
 
-    # 5. Classify (Gemini strict JSON with code enforcement, or rules fallback)
-    classification = classify_message(working_message)
+    # 5. Per-user daily token/cost cap check (degrades safely to rules without blocking IT support)
+    rate_cfg = config.get("rate_limits", {})
+    cost_cap_usd = float(rate_cfg.get("daily_cost_cap_usd", 0.25))
+    token_cap = int(rate_cfg.get("daily_token_cap_per_user", 20000))
+    cost_per_1k = float(rate_cfg.get("estimated_cost_per_1k_tokens_usd", 0.0005))
+    daily_usage = get_user_daily_usage(user["username"])
+    over_cost_cap = (
+        daily_usage["cost_usd"] >= cost_cap_usd or daily_usage["tokens"] >= token_cap
+    )
+    if over_cost_cap:
+        _add_flag(flags, "cost_cap_reached")
+        trace.append(
+            {
+                "step": "cost_cap",
+                "detail": (
+                    f"LLM skipped: daily usage {daily_usage['tokens']}/{token_cap} tokens, "
+                    f"${daily_usage['cost_usd']:.4f}/${cost_cap_usd:.2f}; degraded to rules"
+                ),
+            }
+        )
+
+    # 6. Classify (Gemini strict JSON with code enforcement, or rules fallback)
+    classification = classify_message(working_message, allow_llm=not over_cost_cap)
     category = classification["category"]
     priority = classification["priority"]
     intent = classification["intent"]
@@ -239,6 +265,23 @@ def process_chat(
     llm_used = bool(classification["llm_used"])
     if classification.get("llm_down"):
         _add_flag(flags, "llm_down")
+    if llm_used and classification.get("usage"):
+        u = classification["usage"]
+        total_toks = int(u["prompt_tokens"]) + int(u["completion_tokens"])
+        est_cost = (total_toks / 1000.0) * cost_per_1k
+        record_llm_usage(
+            user_id=user["username"],
+            model=str(u["model"]),
+            prompt_tokens=int(u["prompt_tokens"]),
+            completion_tokens=int(u["completion_tokens"]),
+            estimated_cost_usd=est_cost,
+        )
+        trace.append(
+            {
+                "step": "cost_cap",
+                "detail": f"Recorded LLM usage: {total_toks} tokens (${est_cost:.6f})",
+            }
+        )
     reasons.extend(classification["reasons"])
     trace.append(
         {

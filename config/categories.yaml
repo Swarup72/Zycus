@@ -33,6 +33,8 @@ thresholds:
 rate_limits:
   daily_messages_per_user: 25
   daily_cost_cap_usd: 0.25
+  daily_token_cap_per_user: 20000
+  estimated_cost_per_1k_tokens_usd: 0.0005
 
 ticket_api:
   max_retries: 2
